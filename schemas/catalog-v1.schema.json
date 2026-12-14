@@ -1,0 +1,237 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://plugins.veyrix.invalid/schemas/catalog-v1.schema.json",
+  "title": "Veyrix plugin catalog v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "channel",
+    "sequence",
+    "issuedAtUnixSeconds",
+    "expiresAtUnixSeconds",
+    "publisher",
+    "plugins"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "channel": {
+      "enum": ["stable", "beta"]
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 18446744073709551615
+    },
+    "issuedAtUnixSeconds": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "expiresAtUnixSeconds": {
+      "type": "integer",
+      "minimum": 2
+    },
+    "publisher": {
+      "$ref": "#/$defs/publisher"
+    },
+    "plugins": {
+      "type": "array",
+      "maxItems": 256,
+      "items": {
+        "$ref": "#/$defs/plugin"
+      }
+    }
+  },
+  "$defs": {
+    "publisher": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "keyId"],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/pluginId"
+        },
+        "keyId": {
+          "$ref": "#/$defs/keyId"
+        }
+      }
+    },
+    "plugin": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "summary",
+        "description",
+        "minimumVersion",
+        "blockedVersions",
+        "releases"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/pluginId"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "minimumVersion": {
+          "$ref": "#/$defs/semver"
+        },
+        "blockedVersions": {
+          "type": "array",
+          "maxItems": 256,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/semver"
+          }
+        },
+        "releases": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "$ref": "#/$defs/release"
+          }
+        }
+      }
+    },
+    "release": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "availability",
+        "compatibility",
+        "permissions",
+        "packageUrl",
+        "packageBytes",
+        "packageSha256"
+      ],
+      "properties": {
+        "version": {
+          "$ref": "#/$defs/semver"
+        },
+        "availability": {
+          "enum": ["available", "delisted"]
+        },
+        "compatibility": {
+          "$ref": "#/$defs/compatibility"
+        },
+        "permissions": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/permission"
+          }
+        },
+        "packageUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048,
+          "pattern": "^https://[^\\s/?#:]+/[^\\s?#]*$"
+        },
+        "packageBytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 536870912
+        },
+        "packageSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{64}$"
+        }
+      }
+    },
+    "compatibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "minHost",
+        "maxHostExclusive",
+        "minProtocol",
+        "maxProtocol",
+        "platforms"
+      ],
+      "properties": {
+        "minHost": {
+          "$ref": "#/$defs/semver"
+        },
+        "maxHostExclusive": {
+          "$ref": "#/$defs/semver"
+        },
+        "minProtocol": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "maxProtocol": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "platforms": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["os", "architecture"],
+            "properties": {
+              "os": {
+                "const": "windows"
+              },
+              "architecture": {
+                "enum": ["x86_64", "aarch64"]
+              }
+            }
+          }
+        }
+      }
+    },
+    "semver": {
+      "type": "string",
+      "maxLength": 128,
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?$"
+    },
+    "token": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z0-9._-]*[a-z0-9]$"
+    },
+    "keyId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100,
+      "pattern": "^[a-z0-9._-]*[a-z0-9]$"
+    },
+    "pluginId": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^(?=.{1,64}$)(?=[a-z0-9._-]*[a-z0-9]$)[a-z0-9_-]+(?:\\.[a-z0-9_-]+)+$"
+    },
+    "permission": {
+      "enum": [
+        "storage_private",
+        "notifications",
+        "network_traffic_observe",
+        "background_run",
+        "windows_service"
+      ]
+    }
+  }
+}

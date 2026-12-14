@@ -1,0 +1,271 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://plugins.veyrix.invalid/schemas/manifest-v1.schema.json",
+  "title": "Veyrix plugin manifest v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "id",
+    "version",
+    "publisher",
+    "compatibility",
+    "entrypoints",
+    "runtime",
+    "permissions",
+    "contributes",
+    "files",
+    "data"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "id": {
+      "$ref": "#/$defs/pluginId"
+    },
+    "version": {
+      "$ref": "#/$defs/semver"
+    },
+    "publisher": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "keyId"],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/pluginId"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "keyId": {
+          "$ref": "#/$defs/keyId"
+        }
+      }
+    },
+    "compatibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "minHost",
+        "maxHostExclusive",
+        "minProtocol",
+        "maxProtocol",
+        "platforms"
+      ],
+      "properties": {
+        "minHost": {
+          "$ref": "#/$defs/semver"
+        },
+        "maxHostExclusive": {
+          "$ref": "#/$defs/semver"
+        },
+        "minProtocol": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "maxProtocol": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "platforms": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["os", "architecture"],
+            "properties": {
+              "os": {
+                "const": "windows"
+              },
+              "architecture": {
+                "enum": ["x86_64", "aarch64"]
+              }
+            }
+          }
+        }
+      }
+    },
+    "entrypoints": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ui"],
+      "properties": {
+        "ui": {
+          "const": "ui/index.html"
+        },
+        "worker": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "pattern": "^bin/worker[^/]*\\.exe$"
+            }
+          ]
+        },
+        "collector": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "pattern": "^bin/collector[^/]*\\.exe$"
+            }
+          ]
+        }
+      }
+    },
+    "runtime": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "startAtLogin"],
+      "properties": {
+        "mode": {
+          "enum": ["on_demand", "background"]
+        },
+        "startAtLogin": {
+          "type": "boolean"
+        },
+        "idleTimeoutSeconds": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4294967295
+            }
+          ]
+        }
+      }
+    },
+    "permissions": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "storage_private",
+          "notifications",
+          "network_traffic_observe",
+          "background_run",
+          "windows_service"
+        ]
+      }
+    },
+    "contributes": {
+      "type": "array",
+      "maxItems": 32,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "id", "label", "page"],
+        "properties": {
+          "kind": {
+            "const": "navigation"
+          },
+          "id": {
+            "$ref": "#/$defs/token"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "page": {
+            "$ref": "#/$defs/token"
+          }
+        }
+      }
+    },
+    "files": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4096,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "bytes", "sha256"],
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 134217728
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{64}$"
+          }
+        }
+      }
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["format", "migrations"],
+      "properties": {
+        "format": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "migrations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["from", "to"],
+            "properties": {
+              "from": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 65535
+              },
+              "to": {
+                "type": "integer",
+                "minimum": 2,
+                "maximum": 65535
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "semver": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?$"
+    },
+    "token": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z0-9._-]*[a-z0-9]$"
+    },
+    "keyId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100,
+      "pattern": "^[a-z0-9._-]*[a-z0-9]$"
+    },
+    "pluginId": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^(?=.{1,64}$)(?=[a-z0-9._-]*[a-z0-9]$)[a-z0-9_-]+(?:\\.[a-z0-9_-]+)+$"
+    }
+  }
+}

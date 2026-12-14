@@ -1,0 +1,17 @@
+# Rust
+target/
+
+# Node
+node_modules/
+dist/
+
+# Plugin packages and generated catalog outputs
+*.vxp
+*.vxp.sha256
+*.tmp
+*.log
+
+# Local signing and release material
+*.pem
+*.pfx
+secrets/

@@ -1,0 +1,9 @@
+[package]
+name = "veyrix-catalog-host-conformance"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+veyrix-plugin-catalog = { path = "@CATALOG_CRATE@" }
+veyrix-plugin-package = { path = "@PACKAGE_CRATE@" }

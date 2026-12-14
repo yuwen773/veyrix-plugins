@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "official.traffic-monitor",
+  "version": "1.0.0",
+  "publisher": {
+    "id": "official.veyrix",
+    "name": "Veyrix"
+  },
+  "compatibility": {
+    "minProtocol": 1,
+    "maxProtocol": 1,
+    "platforms": [
+      {
+        "os": "windows",
+        "architecture": "x86_64"
+      }
+    ]
+  },
+  "runtime": {
+    "mode": "background",
+    "startAtLogin": true,
+    "idleTimeoutSeconds": null
+  },
+  "permissions": [
+    "network_traffic_observe",
+    "background_run"
+  ],
+  "contributes": [],
+  "data": {
+    "format": 1,
+    "migrations": []
+  }
+}

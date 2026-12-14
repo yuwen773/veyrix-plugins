@@ -1,0 +1,114 @@
+name: Verify
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  traffic-monitor:
+    name: Traffic Monitor (windows-x64)
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: plugins/traffic-monitor
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: plugins/traffic-monitor/package-lock.json
+
+      - name: Verify Rust toolchain
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          rustup show active-toolchain
+          rustc -Vv
+          cargo -V
+
+      - name: Verify repository contract
+        working-directory: .
+        run: ./tools/verify-repository.ps1
+
+      - name: Verify catalog tooling and refresh
+        working-directory: .
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          ./tools/test-catalog-tools.ps1
+          ./tools/test-catalog-refresh.ps1
+
+      - name: Verify frontend
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          npm.cmd ci
+          npm.cmd run verify
+
+      - name: Verify Rust workspace
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          cargo fmt --check
+          cargo test --locked -- --test-threads=1
+          cargo clippy --locked --all-targets -- -D warnings
+
+      - name: Build Windows binaries
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          cargo build --release --locked -p veyrix-traffic-worker --bin veyrix-traffic-worker
+          cargo build --release --locked -p veyrix-traffic-collector --bin veyrix-traffic-collector
+
+      - name: Verify package content reproducibility
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $keyPath = Join-Path $env:RUNNER_TEMP 'package-repro.pem'
+          $ecdsa = [Security.Cryptography.ECDsa]::Create(
+            [Security.Cryptography.ECCurve+NamedCurves]::nistP256
+          )
+          try {
+            [IO.File]::WriteAllText(
+              $keyPath,
+              $ecdsa.ExportPkcs8PrivateKeyPem(),
+              [Text.UTF8Encoding]::new($false)
+            )
+          }
+          finally {
+            $ecdsa.Dispose()
+          }
+          & ../../tools/test-package-reproducibility.ps1 `
+            -PluginRoot . `
+            -Worker (Resolve-Path 'target/release/veyrix-traffic-worker.exe').Path `
+            -Collector (Resolve-Path 'target/release/veyrix-traffic-collector.exe').Path `
+            -SigningKey $keyPath
+
+  remote-dev-launcher:
+    name: Remote Dev Launcher (windows-x64)
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: plugins/remote-dev-launcher
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify static UI and independent Rust workspace
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          node --check ui/app.js
+          node --test tests/bridge.test.cjs
+          ../../tools/verify-vendor-snapshot.ps1 -PluginRoot .
+          cargo fmt --all -- --check
+          cargo test --workspace --locked
+          cargo clippy --workspace --locked --all-targets -- -D warnings
+          cargo build --release --locked -p veyrix-remote-dev-worker
