@@ -165,6 +165,18 @@ Assert-ArrayValue -Value $metadata.permissions -Name 'plugin.json permissions' -
 Assert-ArrayValue -Value $manifest.permissions -Name 'manifest.permissions' -AllowEmpty
 $sourcePermissions = @($metadata.permissions)
 $manifestPermissions = @($manifest.permissions)
+if ($launcher) {
+    $background = 'background_run' -cin $manifestPermissions
+    $mode = if ($background) { 'background' } else { 'on_demand' }
+    if ((ConvertTo-CanonicalJson $manifest.knownApps) -cne (ConvertTo-CanonicalJson $metadata.knownApps) -or
+        $manifest.runtime.startAtLogin -isnot [bool] -or
+        $manifest.runtime.startAtLogin -ne $background -or $manifest.runtime.mode -cne $mode) {
+        throw 'Invalid launcher scope or runtime.'
+    }
+    if (-not $background) {
+        $sourcePermissions = @($sourcePermissions | Where-Object { $_ -cne 'background_run' })
+    }
+}
 foreach ($permission in $sourcePermissions) {
     if ($permission -cnotin $manifestPermissions) {
         throw "Package manifest omits source permission '$permission'."
@@ -261,10 +273,6 @@ $newRelease = [ordered]@{
     packageSha256 = Get-Sha256Hex -Path $packagePath
 }
 if ($launcher) {
-    if ((ConvertTo-CanonicalJson $manifest.knownApps) -cne (ConvertTo-CanonicalJson $metadata.knownApps) -or
-        $manifest.runtime.startAtLogin -ne $false -or $manifest.runtime.mode -cne 'on_demand') {
-        throw 'Invalid launcher scope or runtime.'
-    }
     $newRelease.knownApps = @($manifest.knownApps)
 }
 Assert-HttpsCatalogUrl -Value $newRelease.packageUrl -Name 'release packageUrl'

@@ -672,7 +672,8 @@ function Assert-CatalogDocument {
             if ($launcher) {
                 Assert-ArrayValue -Value $release.knownApps -Name "$releasePath.knownApps"
                 if ((ConvertTo-CanonicalJson $release.knownApps) -cne '["uu-remote","t3-code"]' -or
-                    $permissions.Count -ne 2 -or 'storage_private' -cnotin $permissions -or
+                    $permissions.Count -ne (2 + [int]('background_run' -cin $permissions)) -or
+                    'storage_private' -cnotin $permissions -or
                     'apps_launch_known' -cnotin $permissions) {
                     throw 'Invalid launcher permissions or application scope.'
                 }

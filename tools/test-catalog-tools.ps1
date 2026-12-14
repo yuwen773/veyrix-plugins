@@ -225,8 +225,41 @@ try {
     Assert-Throws -Name 'Launcher in a v1 catalog' -Action $checkPreview
     $preview.schemaVersion = 2
     & $checkPreview
+    $previewRelease.permissions += 'background_run'
+    & $checkPreview
+    $previewRelease.permissions[2] = 'windows_service'
+    Assert-Throws -Name 'Launcher with an unrelated permission' -Action $checkPreview
+    $previewRelease.permissions[2] = 'background_run'
     $previewRelease.knownApps += 'unknown'
     Assert-Throws -Name 'Launcher scope expansion' -Action $checkPreview
+
+    $launcher = Read-StrictJson -Path (Join-Path $PSScriptRoot '../plugins/remote-dev-launcher/plugin.json')
+    foreach ($profile in 'background', 'on_demand', 'mismatch') {
+        $candidate = $manifest | ConvertTo-Json -Depth 12 | ConvertFrom-Json -AsHashtable
+        $candidate.schemaVersion = 2
+        $candidate.id = $launcher.id
+        $candidate.version = $launcher.version
+        $candidate.knownApps = $launcher.knownApps
+        $candidate.entrypoints.collector = $null
+        $candidate.permissions = @('storage_private', 'apps_launch_known')
+        if ($profile -ne 'on_demand') { $candidate.permissions += 'background_run' }
+        $candidate.runtime = @{
+            mode = if ($profile -eq 'background') { 'background' } else { 'on_demand' }
+            startAtLogin = $profile -eq 'background'
+        }
+        $bundle = Write-TestBundle -Root (Join-Path $temporary $profile) -Metadata $launcher -Manifest $candidate
+        $generateLauncher = {
+            & (Join-Path $PSScriptRoot 'generate-catalog.ps1') `
+                -PackagePath $bundle.PackagePath -PluginMetadataPath $bundle.MetadataPath `
+                -Name 'Launcher' -Summary 'Launcher' -Description 'Launcher' `
+                -CatalogSchemaVersion 2 -Sequence 1 -OutputPath (Join-Path $temporary "$profile.json") | Out-Null
+        }
+        if ($profile -eq 'mismatch') {
+            Assert-Throws -Name 'Launcher runtime and permission mismatch' -Action $generateLauncher
+        } else {
+            & $generateLauncher
+        }
+    }
 
     $generatedCatalog = Read-StrictJson -Path $catalogPath
     $generatedRelease = $generatedCatalog.plugins[0].releases[0]

@@ -11,7 +11,7 @@ does not configure a remote or publish artifacts.
 ```text
 catalog/                  signed stable and beta market catalogs
 plugins/traffic-monitor/ first official plugin
-plugins/remote-dev-launcher/ foreground preview, signed manifest v2
+plugins/remote-dev-launcher/ supervised and foreground profiles, signed manifest v2
 schemas/                  public manifest and catalog schemas
 tools/                    verification and release tooling
 ```
@@ -48,8 +48,8 @@ The market uses detached payload and signature files. Existing commands default
 to v1. For the local two-plugin preview use generate-catalog.ps1 with
 -CatalogSchemaVersion 2 and a separate output directory. Pass the matching
 -PluginMetadataPath for each package. Both packages must use the same test key.
-Never replace catalog/stable with v2. The launcher does not run schedules or
-register a login entry in this preview.
+Never replace catalog/stable with v2. Only the enabled supervised launcher runs
+schedules and registers a login entry. The foreground profile does neither.
 
 ```powershell
 ./tools/generate-catalog.ps1 `
