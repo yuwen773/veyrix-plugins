@@ -1,0 +1,16 @@
+[workspace]
+members = [
+    "rust/collector",
+    "rust/core",
+    "rust/vendor/veyrix-plugin-ipc",
+    "rust/vendor/veyrix-plugin-protocol",
+    "rust/worker",
+]
+resolver = "3"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
