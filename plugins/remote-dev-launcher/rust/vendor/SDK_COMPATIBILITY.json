@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "sdkVersion": "0.1.0",
+  "wireProtocolVersion": 1,
+  "distribution": "vendored-path",
+  "sourceRepository": "yuwen773/veyrix",
+  "hostBaseCommit": "001b059f6b63a0a016f777b6c8345d89701b981f",
+  "sourceState": "uncommitted-host-worktree-snapshot",
+  "crates": {
+    "veyrix-plugin-ipc": "0.1.0",
+    "veyrix-plugin-protocol": "0.1.0"
+  }
+}

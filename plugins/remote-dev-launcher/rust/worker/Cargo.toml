@@ -1,0 +1,22 @@
+[package]
+name = "veyrix-remote-dev-worker"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "Background worker for the Remote Dev Launcher plugin"
+build = "build.rs"
+
+[dependencies]
+veyrix-plugin-ipc = { version = "=0.1.0", path = "../vendor/veyrix-plugin-ipc" }
+veyrix-plugin-protocol = { version = "=0.1.0", path = "../vendor/veyrix-plugin-protocol" }
+chrono = { version = "0.4", features = ["serde"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+veyrix-remote-dev-core = { path = "../core" }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_System_Threading",
+] }
+

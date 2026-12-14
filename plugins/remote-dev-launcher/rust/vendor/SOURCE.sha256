@@ -1,0 +1,7 @@
+4af9d9b4ea031d683912226838b25b6972f5c9be9a850b011e58c918b0c250d1  veyrix-plugin-ipc/Cargo.toml
+d685a4e295fa73bafc2d02bda270df26bbacc6c5b3a4cfdc88854090b82e9fca  veyrix-plugin-ipc/src/error.rs
+a2eae4bdd2ae7d6c1a082ff987f7adc1e7e5f791e16e54c64ebe5f223ab8e192  veyrix-plugin-ipc/src/identity.rs
+5ac21f2849162d832038e55adbcdf9dc930a02893b59e22ca13662fe9fce01f6  veyrix-plugin-ipc/src/lib.rs
+2e9f6e46fc8b18365b7a85a5d526a9c574a43f07888c2ffaaae2b2102aec4f5c  veyrix-plugin-ipc/src/transport.rs
+c4fc287d26444d13496d9a35b0d4b19b002d6ea639ad84b6bdb1db15df4367eb  veyrix-plugin-protocol/Cargo.toml
+ee7163043594153af6839fed543d61b44325cb31cae267ccb52a6ebbdc6f2685  veyrix-plugin-protocol/src/lib.rs

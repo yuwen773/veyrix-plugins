@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Remote Dev Launcher</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="hero">
+        <div>
+          <p class="eyebrow">Veyrix 官方插件</p>
+          <h1>Remote Dev Launcher</h1>
+          <p class="subtitle">预览版 · 可手动启动 UU远程与 T3 Code，保存的计划暂不自动执行</p>
+        </div>
+        <div id="state-badge" class="badge">正在读取</div>
+      </header>
+
+      <section id="notice" class="notice" hidden></section>
+
+      <section id="apps" class="apps" aria-live="polite"></section>
+
+      <footer class="footer">
+        <p>插件只启动已识别的应用，不登录账号、不建立远控会话，也不修改网络设置。</p>
+        <p id="generated"></p>
+      </footer>
+    </main>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
