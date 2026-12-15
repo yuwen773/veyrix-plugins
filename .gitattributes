@@ -1,0 +1,2 @@
+catalog/**/*.json -text
+catalog/**/*.sig -text
