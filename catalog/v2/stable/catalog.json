@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 2,
+  "channel": "stable",
+  "sequence": 2,
+  "issuedAtUnixSeconds": 1797307577,
+  "expiresAtUnixSeconds": 1797912377,
+  "publisher": {
+    "id": "official.veyrix",
+    "keyId": "official-v1"
+  },
+  "plugins": [
+    {
+      "id": "official.traffic-monitor",
+      "name": "流量监控",
+      "summary": "按当前登录用户观察 TUN 应用实时速率、累计用量与大流量提醒",
+      "description": "通过独立采集服务与 Worker 进程按当前登录用户观察经由 TUN 的应用流量，提供实时速率曲线、应用用量排名、历史记录与单应用大流量提醒，数据仅存本机。",
+      "minimumVersion": "1.0.0",
+      "blockedVersions": [],
+      "releases": [
+        {
+          "version": "1.0.0",
+          "availability": "available",
+          "compatibility": {
+            "minHost": "0.4.0",
+            "maxHostExclusive": "0.5.0",
+            "minProtocol": 1,
+            "maxProtocol": 1,
+            "platforms": [
+              {
+                "os": "windows",
+                "architecture": "x86_64"
+              }
+            ]
+          },
+          "permissions": [
+            "network_traffic_observe",
+            "background_run",
+            "windows_service"
+          ],
+          "packageUrl": "https://github.com/yuwen773/veyrix-plugins/releases/download/traffic-monitor-v1.0.0/traffic-monitor-1.0.0-windows-x64.vxp",
+          "packageBytes": 1281757,
+          "packageSha256": "e817659eb98d995f2be6466f0f47ba35805dc56069b18cf63232134947442e31"
+        }
+      ]
+    },
+    {
+      "id": "official.remote-dev-launcher",
+      "name": "远程开发启动器",
+      "summary": "按每日计划或一键手动启动已确认身份的 UU远程 与 T3 Code",
+      "description": "面向远程开发场景的受监管应用启动器，支持显式启用后随登录在后台按每日计划或手动触发启动已验证身份的 UU远程 与 T3 Code，不登录账号也不修改网络设置。",
+      "minimumVersion": "0.1.0",
+      "blockedVersions": [],
+      "releases": [
+        {
+          "version": "0.1.0",
+          "availability": "available",
+          "compatibility": {
+            "minHost": "0.4.0",
+            "maxHostExclusive": "0.5.0",
+            "minProtocol": 1,
+            "maxProtocol": 1,
+            "platforms": [
+              {
+                "os": "windows",
+                "architecture": "x86_64"
+              }
+            ]
+          },
+          "permissions": [
+            "storage_private",
+            "apps_launch_known",
+            "background_run"
+          ],
+          "packageUrl": "https://github.com/yuwen773/veyrix-plugins/releases/download/remote-dev-launcher-v0.1.0/remote-dev-launcher-0.1.0-windows-x64.vxp",
+          "packageBytes": 284357,
+          "packageSha256": "c3dccc84cec749495f76b0860ef05bb57c739dc334242eb1415646f2b9c801f7",
+          "knownApps": [
+            "uu-remote",
+            "t3-code"
+          ]
+        }
+      ]
+    }
+  ]
+}
