@@ -6,14 +6,15 @@ const vm = require("node:vm");
 const pluginId = "official.remote-dev-launcher";
 const source = readFileSync(require.resolve("../ui/app.js"), "utf8");
 
-async function openPage(response) {
+async function openPage(response, runtime = "on_demand") {
   const elements = {};
   const create = () => ({
-    dataset: {}, append() {}, addEventListener() {},
+    dataset: {}, append(...children) { (this.children ??= []).push(...children); }, addEventListener() {},
     replaceChildren(...children) { this.children = children; },
   });
   vm.runInNewContext(source, {
     document: {
+      body: { dataset: { runtime } },
       querySelector: id => elements[id] ??= create(),
       createElement: create,
     },
@@ -49,5 +50,22 @@ test("does not render mismatched response identities or commands", async () => {
     const page = await openPage({ result: { state: "enabled", apps: [] }, ...mismatch });
     assert.equal(page["#apps"].children, undefined);
     assert.match(page["#notice"].textContent, /不匹配/);
+  }
+});
+
+test("describes saved schedules according to the signed runtime and lifecycle", async () => {
+  for (const [runtime, state, heading, hint] of [
+    ["background", "enabled", /后台/, "后台按计划启动"],
+    ["background", "paused", /后台/, "已暂停，计划不会执行"],
+    ["background", "installed_disabled", /后台/, "启用后才会执行计划"],
+    ["on_demand", "enabled", /仅支持手动启动/, "仅保存计划，不会自动启动"],
+    ["on_demand", "paused", /仅支持手动启动/, "仅保存计划，不会自动启动"],
+  ]) {
+    const apps = [{ appId: "t3-code", installed: true, identity: "verified",
+      scheduleEnabled: true, timeLocal: "18:50" }];
+    const page = await openPage({ result: { state, apps } }, runtime);
+    assert.match(page[".subtitle"].textContent, heading);
+    const body = page["#apps"].children[0].children[1];
+    assert.equal(body.children[1].textContent, hint);
   }
 });

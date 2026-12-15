@@ -68,6 +68,10 @@ const diagnosticNames = {
   executions_invalid: "执行记录格式无效。",
 };
 
+const supervised = document.body.dataset.runtime === "background";
+document.querySelector(".subtitle").textContent = supervised
+  ? "受监管版 · 启用后随登录启动，在后台按计划启动应用"
+  : "前台版 · 仅支持手动启动，保存的计划不会自动执行";
 const badge = document.querySelector("#state-badge");
 const notice = document.querySelector("#notice");
 const apps = document.querySelector("#apps");
@@ -139,7 +143,168 @@ function errorLabel(code) {
   return errorNames[code] || code;
 }
 
+let activePickerClose = null;
+function closeActivePicker() {
+  if (activePickerClose) {
+    const close = activePickerClose;
+    activePickerClose = null;
+    close();
+  }
+}
+
+document.addEventListener?.("pointerdown", (event) => {
+  if (activePickerClose && !event.target?.closest?.(".time-picker")) {
+    closeActivePicker();
+  }
+});
+
+document.addEventListener?.("keydown", (event) => {
+  if (event.key === "Escape" && activePickerClose) {
+    closeActivePicker();
+  }
+});
+
+function parseTimeLocal(value) {
+  const match = /^(\d{2}):(\d{2})$/.exec(String(value || ""));
+  if (!match) return { hour: 23, minute: 0 };
+  const hour = Math.min(23, Math.max(0, Number(match[1])));
+  const minute = Math.min(59, Math.max(0, Number(match[2])));
+  return { hour, minute };
+}
+
+function formatTwo(num) {
+  return String(num).padStart(2, "0");
+}
+
+function createTimePicker(initialValue, disabled, card) {
+  let { hour, minute } = parseTimeLocal(initialValue);
+  let open = false;
+
+  const picker = document.createElement("div");
+  picker.className = "time-picker";
+
+  const trigger = document.createElement("button");
+  trigger.type = "button";
+  trigger.className = "time-trigger";
+  trigger.disabled = disabled;
+
+  const valueText = document.createElement("span");
+  valueText.className = "time-value";
+  valueText.textContent = `${formatTwo(hour)}:${formatTwo(minute)}`;
+
+  const clockIcon = document.createElement("span");
+  clockIcon.className = "time-icon";
+  clockIcon.innerHTML =
+    '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+
+  trigger.append(valueText, clockIcon);
+
+  const popover = document.createElement("div");
+  popover.className = "time-popover";
+  popover.hidden = true;
+
+  const columns = document.createElement("div");
+  columns.className = "time-columns";
+
+  const hourButtons = [];
+  const minuteButtons = [];
+
+  function syncSelection() {
+    const formatted = `${formatTwo(hour)}:${formatTwo(minute)}`;
+    valueText.textContent = formatted;
+    picker.dataset.value = formatted;
+    hourButtons.forEach((btn, idx) => {
+      btn.dataset.selected = idx === hour ? "true" : "false";
+    });
+    minuteButtons.forEach((btn, idx) => {
+      btn.dataset.selected = idx === minute ? "true" : "false";
+    });
+  }
+
+  function buildColumn(label, count, buttons, onPick) {
+    const col = document.createElement("div");
+    col.className = "time-col";
+    const head = document.createElement("div");
+    head.className = "time-col-head";
+    head.textContent = label;
+    const list = document.createElement("div");
+    list.className = "time-col-list";
+    for (let i = 0; i < count; i += 1) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "time-option";
+      btn.textContent = formatTwo(i);
+      btn.addEventListener("click", () => {
+        onPick(i);
+        syncSelection();
+      });
+      buttons.push(btn);
+      list.append(btn);
+    }
+    col.append(head, list);
+    return { col, list };
+  }
+
+  const hourCol = buildColumn("时", 24, hourButtons, (val) => {
+    hour = val;
+  });
+  const minuteCol = buildColumn("分", 60, minuteButtons, (val) => {
+    minute = val;
+  });
+  columns.append(hourCol.col, minuteCol.col);
+
+  const footer = document.createElement("div");
+  footer.className = "time-popover-foot";
+  const doneBtn = document.createElement("button");
+  doneBtn.type = "button";
+  doneBtn.className = "time-done";
+  doneBtn.textContent = "完成";
+  doneBtn.addEventListener("click", () => close());
+  footer.append(doneBtn);
+
+  popover.append(columns, footer);
+
+  function close() {
+    if (!open) return;
+    open = false;
+    popover.hidden = true;
+    picker.dataset.open = "false";
+    card.dataset.pickerOpen = "false";
+    if (activePickerClose === close) activePickerClose = null;
+  }
+
+  function openMenu() {
+    if (trigger.disabled) return;
+    if (open) {
+      close();
+      return;
+    }
+    closeActivePicker();
+    open = true;
+    const rect = trigger.getBoundingClientRect?.();
+    const spaceBelow = rect ? (window.innerHeight || 800) - rect.bottom : 400;
+    popover.dataset.placement = rect && spaceBelow < 270 && rect.top > 260 ? "top" : "bottom";
+    popover.hidden = false;
+    picker.dataset.open = "true";
+    card.dataset.pickerOpen = "true";
+    activePickerClose = close;
+    hourButtons[hour]?.scrollIntoView?.({ block: "center" });
+    minuteButtons[minute]?.scrollIntoView?.({ block: "center" });
+  }
+
+  trigger.addEventListener("click", () => openMenu());
+  syncSelection();
+  picker.append(trigger, popover);
+
+  return {
+    element: picker,
+    disabled,
+    getValue: () => `${formatTwo(hour)}:${formatTwo(minute)}`,
+  };
+}
+
 function render(snapshot) {
+  closeActivePicker();
   badge.textContent = stateNames[snapshot.state] || snapshot.state;
   badge.dataset.state = snapshot.state;
   const health = snapshot.health || [];
@@ -153,6 +318,13 @@ function render(snapshot) {
   );
   generated.textContent = `最近刷新：${formatTime(snapshot.generatedAt)}`;
   apps.replaceChildren(...snapshot.apps.map(renderApp));
+}
+
+function scheduleHint(state) {
+  if (!supervised) return "仅保存计划，不会自动启动";
+  if (state === "enabled") return "后台按计划启动";
+  if (state === "paused") return "已暂停，计划不会执行";
+  return "启用后才会执行计划";
 }
 
 function renderApp(app) {
@@ -196,7 +368,7 @@ function renderApp(app) {
   const next = document.createElement("p");
   next.className = "meta";
   next.textContent = app.scheduleEnabled
-    ? `自动执行尚未开放`
+    ? scheduleHint(snapshotState())
     : "可设置一个每日时间点";
   const last = document.createElement("p");
   last.className = "meta";
@@ -209,20 +381,19 @@ function renderApp(app) {
   const controls = document.createElement("div");
   controls.className = "controls";
   const canEdit = snapshotState() === "enabled" || snapshotState() === "paused";
-  const time = document.createElement("input");
-  time.type = "time";
-  time.value = app.timeLocal || "23:00";
-  time.disabled = !canEdit || !app.installed || app.identity !== "verified";
+  const timeDisabled = !canEdit || !app.installed || app.identity !== "verified";
+  const time = createTimePicker(app.timeLocal || "23:00", timeDisabled, card);
   const save = document.createElement("button");
   save.type = "button";
   save.textContent = app.scheduleEnabled ? "保存时间" : "保存计划";
   save.disabled = time.disabled;
   save.addEventListener("click", async () => {
+    closeActivePicker();
     await runAction(save, () =>
       invoke("remotedev.schedule.set", {
         appId: app.appId,
         enabled: true,
-        timeLocal: time.value,
+        timeLocal: time.getValue(),
       }),
     );
   });
@@ -249,7 +420,7 @@ function renderApp(app) {
       describeLaunch,
     );
   });
-  controls.append(time, save, clear, launch);
+  controls.append(time.element, save, clear, launch);
 
   if (app.identityReason) {
     const reason = document.createElement("p");
@@ -339,5 +510,5 @@ async function refresh() {
 
 refresh();
 setInterval(() => {
-  if (!apps.contains(document.activeElement)) refresh();
+  if (!activePickerClose && !apps.contains(document.activeElement)) refresh();
 }, 5000);

@@ -95,7 +95,7 @@ $profiles = @{
         StartAtLogin = $true
         Permissions = @('storage_private', 'apps_launch_known', 'background_run')
     }
-    # Foreground: scheduling is only allowed while the app window is open.
+    # Foreground: plans are stored but no scheduler runs.
     foreground = @{
         Mode = 'on_demand'
         StartAtLogin = $false
@@ -126,6 +126,11 @@ try {
         Copy-Item -LiteralPath $_.FullName -Destination $target
     }
     Copy-Item -LiteralPath $workerPath -Destination (Join-Path $temporary 'bin/worker.exe')
+
+    $index = Join-Path $temporary 'ui/index.html'
+    $html = [IO.File]::ReadAllText($index)
+    if (-not $html.Contains('<body>')) { throw 'Missing launcher runtime marker.' }
+    [IO.File]::WriteAllText($index, $html.Replace('<body>', ('<body data-runtime="{0}">' -f $profile.Mode)))
 
     $files = [Collections.Generic.List[object]]::new()
     Get-ChildItem -LiteralPath (Join-Path $temporary 'ui') -Recurse -File | ForEach-Object {
