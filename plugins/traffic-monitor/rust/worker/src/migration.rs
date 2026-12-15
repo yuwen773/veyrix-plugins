@@ -316,10 +316,13 @@ mod tests {
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         let database = Connection::open(&path).unwrap();
         database.pragma_update(None, "journal_mode", "WAL").unwrap();
+        veyrix_traffic_core::history::init(&database).unwrap();
+        database
+            .execute_batch("PRAGMA wal_checkpoint(TRUNCATE);")
+            .unwrap();
         database
             .pragma_update(None, "wal_autocheckpoint", 0)
             .unwrap();
-        veyrix_traffic_core::history::init(&database).unwrap();
         database
             .execute(
                 "INSERT INTO usage(minute,name,up,down) VALUES(123,'wal-browser.exe',17,31)",
