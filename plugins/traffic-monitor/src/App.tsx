@@ -134,7 +134,7 @@ function LiveConsole({
     up: point.up,
   }))
   return (
-    <Surface className="content-card console-card">
+    <Surface className="content-card console-card" variant="clear">
       <header className="console-head">
         <div className="console-title">
           <h2>受管应用收发参考</h2>
@@ -280,7 +280,7 @@ function Shell({
   children: ReactNode
 }) {
   return (
-    <Surface className="content-card">
+    <Surface className="content-card" variant="clear">
       <header className="card-head">
         <div>
           <h2>{title}</h2>
@@ -419,14 +419,15 @@ export default function App() {
   const state = stateLabel(snapshot?.state)
 
   return (
-    <main className="plugin-shell">
-      <header className="plugin-header">
-        <div className="brand-mark" aria-hidden="true">
-          <Activity size={20} />
-        </div>
+    <div className="plugin-stage">
+      <div className="ambient-backdrop" data-glisse-backdrop aria-hidden="true">
+        <div className="ambient-light" />
+      </div>
+      <main className="plugin-shell">
+        <header className="plugin-header">
         <div>
           <h1>流量监控</h1>
-          <p>按当前登录用户观察 TUN 应用流量与异常事件。</p>
+          <p>按当前登录用户观察 TUN 应用流量与异常事件</p>
         </div>
         <div className="header-actions">
           <span className="state-pill" data-tone={running ? 'live' : paused ? 'paused' : 'idle'}>
@@ -464,7 +465,8 @@ export default function App() {
 
       <div className="traffic-toolbar">
         <SegmentedControl
-          label="流量监控页面"
+          aria-label="流量监控页面"
+          size="sm"
           value={tab}
           items={tabItems}
           onValueChange={value => selectTab(value as Tab)}
@@ -656,8 +658,9 @@ export default function App() {
                     placeholder="输入新阈值"
                     trailing="MiB"
                     aria-label="提醒阈值 MiB"
+                    size="sm"
                     value={threshold}
-                    onChange={event => setThreshold(event.target.value)}
+                    onValueChange={setThreshold}
                   />
                   <Button
                     variant="filled"
@@ -720,6 +723,7 @@ export default function App() {
           )}
         </>
       )}
-    </main>
+      </main>
+    </div>
   )
 }

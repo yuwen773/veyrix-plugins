@@ -41,13 +41,22 @@ fn service_main(arguments: Vec<OsString>) {
     }
 }
 
-fn run_service(arguments: Vec<OsString>) -> Result<()> {
-    let parsed = parse_arguments(arguments)?;
+// SCM supplies the service name and optional start parameters. The registered
+// executable command line carries the collector action and configuration.
+fn service_config(
+    _scm_args: Vec<OsString>,
+    process_args: impl IntoIterator<Item = OsString>,
+) -> Result<CollectorConfig> {
+    let parsed = parse_arguments(process_args)?;
     ensure!(
         parsed.action == CollectorAction::Service,
         "service entry received a non-service action"
     );
-    let config = parsed.config;
+    Ok(parsed.config)
+}
+
+fn run_service(arguments: Vec<OsString>) -> Result<()> {
+    let config = service_config(arguments, std::env::args_os().skip(1))?;
     let (send, stop) = mpsc::channel();
     let status =
         service_control_handler::register(config.service_name(), move |event| match event {
@@ -379,6 +388,21 @@ fn wait_for_state(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn service_entry_uses_process_arguments_when_scm_only_supplies_the_name() {
+        let config = CollectorConfig::new(
+            "VeyrixTrafficCollectorTest",
+            "VeyrixTrafficCollectorTestLive",
+            std::env::temp_dir(),
+        )
+        .unwrap();
+        let scm = vec![OsString::from("VeyrixTrafficCollectorTest")];
+        assert_eq!(
+            service_config(scm, config.service_arguments()).unwrap(),
+            config
+        );
+    }
 
     #[test]
     fn service_arguments_round_trip_through_the_collector_parser() {
