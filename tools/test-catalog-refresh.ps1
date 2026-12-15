@@ -1,4 +1,4 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param()
 
 $ErrorActionPreference = 'Stop'
@@ -793,7 +793,7 @@ try {
     $preChangeTools = Join-Path $temporary 'pre-change-tools'
     Copy-RefreshTools -Destination $preChangeTools
     $preChangeRefreshPath = Join-Path $preChangeTools 'refresh-catalog.ps1'
-    $preChangeRefresh = [IO.File]::ReadAllText($preChangeRefreshPath)
+    $preChangeRefresh = [IO.File]::ReadAllText($preChangeRefreshPath).Replace("`r`n", "`n")
     $preChangeInjectionPoint = 'Assert-CatalogPairSnapshot `' +
         "`n        -Directory `$outputDirectory"
     if (-not $preChangeRefresh.Contains($preChangeInjectionPoint)) {

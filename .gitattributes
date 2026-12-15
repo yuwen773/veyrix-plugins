@@ -1,2 +1,5 @@
+* text=auto eol=lf
 catalog/**/*.json -text
 catalog/**/*.sig -text
+plugins/**/rust/vendor/** -text
+
