@@ -367,8 +367,12 @@ function renderApp(app) {
     : "尚未保存计划";
   const next = document.createElement("p");
   next.className = "meta";
+  const nextRunAt =
+    supervised && snapshotState() === "enabled" && app.scheduleEnabled
+      ? app.nextRunAt
+      : null;
   next.textContent = app.scheduleEnabled
-    ? scheduleHint(snapshotState())
+    ? `${scheduleHint(snapshotState())}${nextRunAt ? ` · 下次启动 ${formatTime(nextRunAt)}` : ""}`
     : "可设置一个每日时间点";
   const last = document.createElement("p");
   last.className = "meta";

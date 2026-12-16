@@ -53,6 +53,21 @@ test("does not render mismatched response identities or commands", async () => {
   }
 });
 
+test("shows the next scheduled run time for an enabled supervised plugin", async () => {
+  const apps = [{ appId: "uu-remote", installed: true, identity: "verified",
+    scheduleEnabled: true, timeLocal: "23:00",
+    nextRunAt: "2026-12-16T23:00:00+08:00" }];
+  const page = await openPage({ result: { state: "enabled", apps } }, "background");
+  const body = page["#apps"].children[0].children[1];
+  assert.match(body.children[1].textContent, /后台按计划启动/);
+  assert.match(body.children[1].textContent, /下次启动/);
+  assert.doesNotMatch(body.children[1].textContent, /未设置/);
+
+  const paused = await openPage({ result: { state: "paused", apps } }, "background");
+  const pausedBody = paused["#apps"].children[0].children[1];
+  assert.equal(pausedBody.children[1].textContent, "已暂停，计划不会执行");
+});
+
 test("describes saved schedules according to the signed runtime and lifecycle", async () => {
   for (const [runtime, state, heading, hint] of [
     ["background", "enabled", /后台/, "后台按计划启动"],

@@ -572,6 +572,54 @@ mod tests {
     }
 
     #[test]
+    fn a_later_time_point_saved_today_fires_after_releasing_today() {
+        let fixture = fixture("rearm-same-day");
+        prepare(&fixture, "11:49");
+        fixture
+            .clock
+            .set(DateTime::parse_from_rfc3339("2026-12-15T11:49:00+08:00").unwrap());
+        let mut scheduler = scheduler(&fixture);
+        let first = scheduler.tick();
+        assert_eq!(first.len(), 1);
+        assert_eq!(first[0].result, ExecutionResult::Launched);
+
+        let saved_at = DateTime::parse_from_rfc3339("2026-12-15T22:13:00+08:00").unwrap();
+        fixture.clock.set(saved_at);
+        let config = fixture
+            .config
+            .set_schedule(
+                AppId::UuRemote,
+                true,
+                LocalTime::parse("23:00").unwrap(),
+                saved_at,
+            )
+            .unwrap();
+        let calculator = OccurrenceCalculator::new(FixedOffset::east_opt(8 * 3600).unwrap());
+        let occurrence = calculator
+            .today_upcoming(config.schedule(AppId::UuRemote).unwrap(), saved_at)
+            .unwrap();
+        assert_eq!(
+            occurrence.occurrence_date,
+            NaiveDate::from_ymd_opt(2026, 12, 15).unwrap()
+        );
+        assert!(
+            fixture
+                .executions
+                .release_occurrence(AppId::UuRemote, occurrence.occurrence_date)
+                .unwrap()
+        );
+
+        fixture
+            .clock
+            .set(DateTime::parse_from_rfc3339("2026-12-15T23:00:05+08:00").unwrap());
+        let second = scheduler.tick();
+        assert_eq!(second.len(), 1);
+        assert_eq!(second[0].result, ExecutionResult::Launched);
+        assert!(scheduler.tick().is_empty());
+        fs::remove_dir_all(fixture.directory).unwrap();
+    }
+
+    #[test]
     fn tick_records_missed_after_the_catch_up_window() {
         let fixture = fixture("missed");
         prepare(&fixture, "23:00");

@@ -77,6 +77,19 @@ impl<Z: WallTimeZone> OccurrenceCalculator<Z> {
             .max_by_key(|value| value.scheduled_at)
     }
 
+    /// Today's occurrence when its time is still ahead of `now`. Used when a
+    /// schedule is saved: a later time point on the same day must be able to
+    /// fire even if an earlier time point already consumed today.
+    pub fn today_upcoming(
+        &self,
+        schedule: &Schedule,
+        now: DateTime<FixedOffset>,
+    ) -> Option<Occurrence> {
+        let today = self.zone.local_date(now);
+        self.for_date(schedule, today)
+            .filter(|value| value.scheduled_at > now)
+    }
+
     pub fn next_after(
         &self,
         schedule: &Schedule,
@@ -183,6 +196,33 @@ mod tests {
         assert_eq!(
             value.occurrence_date,
             NaiveDate::from_ymd_opt(2026, 12, 14).unwrap()
+        );
+    }
+
+    #[test]
+    fn today_upcoming_only_matches_a_later_time_point_today() {
+        let calculator = OccurrenceCalculator::new(offset());
+        let saved_at = DateTime::parse_from_rfc3339("2026-12-13T22:13:00+08:00").unwrap();
+        let value = calculator
+            .today_upcoming(&schedule("23:00"), saved_at)
+            .unwrap();
+        assert_eq!(
+            value.occurrence_date,
+            NaiveDate::from_ymd_opt(2026, 12, 13).unwrap()
+        );
+        assert_eq!(
+            value.scheduled_at,
+            DateTime::parse_from_rfc3339("2026-12-13T23:00:00+08:00").unwrap()
+        );
+        assert!(
+            calculator
+                .today_upcoming(&schedule("22:13"), saved_at)
+                .is_none()
+        );
+        assert!(
+            calculator
+                .today_upcoming(&schedule("14:00"), saved_at)
+                .is_none()
         );
     }
 }

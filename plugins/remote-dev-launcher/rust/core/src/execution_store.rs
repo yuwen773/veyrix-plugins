@@ -183,6 +183,26 @@ impl ExecutionHistoryStore {
         Ok(recovered)
     }
 
+    /// Release a single consumed occurrence date so a schedule saved later in
+    /// the same day can fire at its new, still-upcoming time point. Other
+    /// dates and the attempt history stay untouched.
+    pub fn release_occurrence(&self, app: AppId, date: NaiveDate) -> Result<bool, ExecutionError> {
+        let _guard = self.gate.acquire(Duration::from_secs(3))?;
+        let mut data = self.load_mutable()?;
+        let state = data.app_mut(app);
+        let before = state.consumed_occurrence_dates.len();
+        state
+            .consumed_occurrence_dates
+            .retain(|value| *value != date);
+        if state.consumed_occurrence_dates.len() == before {
+            return Ok(false);
+        }
+        state.last_consumed_occurrence_date = state.consumed_occurrence_dates.last().copied();
+        data.store_revision = data.store_revision.saturating_add(1);
+        self.store.save(&data)?;
+        Ok(true)
+    }
+
     pub fn restore_backup(
         &self,
         today: NaiveDate,
@@ -406,6 +426,32 @@ mod tests {
         assert!(loaded.app(AppId::UuRemote).is_consumed(today));
         assert!(loaded.app(AppId::T3Code).is_consumed(today));
         assert!(!directory.join("executions.json.corrupt").exists());
+        fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
+    fn release_occurrence_only_drops_the_requested_date() {
+        let (store, directory) = store("release");
+        let yesterday = NaiveDate::from_ymd_opt(2026, 12, 14).unwrap();
+        let today = NaiveDate::from_ymd_opt(2026, 12, 15).unwrap();
+        let mut data = ExecutionStoreData::default();
+        data.app_mut(AppId::UuRemote).consume(yesterday);
+        data.app_mut(AppId::UuRemote).consume(today);
+        data.app_mut(AppId::T3Code).consume(today);
+        store.store.save(&data).unwrap();
+
+        assert!(store.release_occurrence(AppId::UuRemote, today).unwrap());
+        assert!(!store.release_occurrence(AppId::UuRemote, today).unwrap());
+
+        let ExecutionLoad::Loaded(loaded) = store.load().unwrap() else {
+            panic!("expected data");
+        };
+        let uu = loaded.app(AppId::UuRemote);
+        assert!(!uu.is_consumed(today));
+        assert!(uu.is_consumed(yesterday));
+        assert_eq!(uu.last_consumed_occurrence_date, Some(yesterday));
+        assert!(loaded.app(AppId::T3Code).is_consumed(today));
+        assert_eq!(loaded.store_revision, 1);
         fs::remove_dir_all(directory).unwrap();
     }
 

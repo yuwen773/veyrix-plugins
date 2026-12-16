@@ -177,11 +177,23 @@ impl Services {
         self.ensure_config_writable()?;
         let now = SystemClock.now();
         match time {
-            Some(time) => self
-                .config
-                .set_schedule(app, enabled, time, now)
-                .map(|_| ())
-                .map_err(|error| error.to_string()),
+            Some(time) => {
+                let config = self
+                    .config
+                    .set_schedule(app, enabled, time, now)
+                    .map_err(|error| error.to_string())?;
+                if enabled && let Some(schedule) = config.schedule(app) {
+                    let calculator = OccurrenceCalculator::new(chrono::Local);
+                    if let Some(occurrence) = calculator.today_upcoming(schedule, now) {
+                        // 当天更早的时间点可能已经执行过并消耗了当天；
+                        // 保存到当天更晚的未来时间点后释放当天，使新时间点可以触发。
+                        self.executions
+                            .release_occurrence(app, occurrence.occurrence_date)
+                            .map_err(|error| error.to_string())?;
+                    }
+                }
+                Ok(())
+            }
             None => self
                 .config
                 .clear_schedule(app, now)
