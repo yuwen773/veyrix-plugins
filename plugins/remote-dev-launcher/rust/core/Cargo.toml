@@ -1,6 +1,6 @@
 [package]
 name = "veyrix-remote-dev-core"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 license = "MIT"
 description = "Remote Dev Launcher domain logic for the Veyrix plugin platform"
