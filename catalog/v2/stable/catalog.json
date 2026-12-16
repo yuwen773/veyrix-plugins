@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "channel": "stable",
-  "sequence": 2,
-  "issuedAtUnixSeconds": 1797307577,
-  "expiresAtUnixSeconds": 1797912377,
+  "sequence": 3,
+  "issuedAtUnixSeconds": 1797403590,
+  "expiresAtUnixSeconds": 1798008390,
   "publisher": {
     "id": "official.veyrix",
     "keyId": "official-v1"
@@ -74,6 +74,34 @@
           "packageUrl": "https://github.com/yuwen773/veyrix-plugins/releases/download/remote-dev-launcher-v0.1.0/remote-dev-launcher-0.1.0-windows-x64.vxp",
           "packageBytes": 284357,
           "packageSha256": "c3dccc84cec749495f76b0860ef05bb57c739dc334242eb1415646f2b9c801f7",
+          "knownApps": [
+            "uu-remote",
+            "t3-code"
+          ]
+        },
+        {
+          "version": "0.1.1",
+          "availability": "available",
+          "compatibility": {
+            "minHost": "0.4.0",
+            "maxHostExclusive": "0.5.0",
+            "minProtocol": 1,
+            "maxProtocol": 1,
+            "platforms": [
+              {
+                "os": "windows",
+                "architecture": "x86_64"
+              }
+            ]
+          },
+          "permissions": [
+            "storage_private",
+            "apps_launch_known",
+            "background_run"
+          ],
+          "packageUrl": "https://github.com/yuwen773/veyrix-plugins/releases/download/remote-dev-launcher-v0.1.1/remote-dev-launcher-0.1.1-windows-x64.vxp",
+          "packageBytes": 285308,
+          "packageSha256": "5b16aa0ef347bed5b5878bb8104bcfe35a279a8f93a322bbb6a357f0559c6c87",
           "knownApps": [
             "uu-remote",
             "t3-code"
